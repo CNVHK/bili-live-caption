@@ -697,6 +697,7 @@ class Handler(BaseHTTPRequestHandler):
         if parsed.path == "/health":
             with LOCK:
                 queue_depth = QUEUE.qsize()
+                running_jobs = sum(1 for job in JOBS.values() if job.status in ("queued", "running"))
             return self._json({
                 "ok": True,
                 "engine": "faster-whisper",
@@ -704,6 +705,7 @@ class Handler(BaseHTTPRequestHandler):
                 "model_info": MODEL_INFO,
                 "language": CONFIG["language"],
                 "queue": queue_depth,
+                "running_jobs": running_jobs,
                 "cache_dir": CONFIG["cache_dir"],
                 "uptime": round(time.time() - STARTED_AT, 1),
                 "idle_seconds": round(time.time() - LAST_ACTIVITY, 1),

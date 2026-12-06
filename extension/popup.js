@@ -86,9 +86,12 @@ function renderService(data, error) {
     label.style.color = '#c62828';
     return;
   }
-  const model = data.model_loaded ? '模型已加载' : '模型未加载';
-  const idle = typeof data.idle_seconds === 'number' ? `，空闲 ${Math.round(data.idle_seconds)}s` : '';
-  label.textContent = `服务：运行中（${model}${idle}）`;
+  const loaded = data.model_loaded ?? Boolean((data.model_info || {}).loaded);
+  const jobs = data.running_jobs || 0;
+  const parts = [`模型${loaded ? '已加载' : '未加载'}`];
+  if (jobs > 0) parts.push(`转写中 ×${jobs}`);
+  if (typeof data.idle_seconds === 'number' && jobs === 0) parts.push(`空闲 ${Math.round(data.idle_seconds)}s`);
+  label.textContent = `服务：运行中（${parts.join(' · ')}）`;
   label.style.color = '#19a15f';
 }
 
@@ -177,8 +180,25 @@ async function ensureService() {
   const running = Boolean(data && data.ok && data.running !== false);
   renderService(running ? data : null, running ? '' : (response.error || (data && data.error)));
   setHint(running ? '' : (response.error || (data && data.error) || '启动失败'));
+  if (running) await refreshService();   // ensure 返回的模型状态可能是启动瞬间快照，再刷一次
   return running;
 }
+
+// 菜单打开期间持续刷新服务状态（转写中/模型加载/空闲秒数都会变）
+let serviceTimer = null;
+function startServicePolling() {
+  if (serviceTimer) return;
+  serviceTimer = setInterval(async () => {
+    if (document.hidden) return;
+    await refreshService();
+  }, 1500);
+}
+
+document.addEventListener('visibilitychange', async () => {
+  if (document.hidden) return;
+  await refreshService();
+  await loadCache(state.page);
+});
 
 // ------------------------------------------------------------------ 事件 ---
 $('toggleBtn').addEventListener('click', async () => {
@@ -256,6 +276,7 @@ $('stopBtn').addEventListener('click', async () => {
 (async () => {
   await loadEnabled();
   const running = await refreshService();
+  startServicePolling();
   if (!running) await ensureService();
   await loadCache(1);
 })();

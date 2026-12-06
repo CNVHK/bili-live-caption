@@ -213,9 +213,24 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
         case 'cancel':
           sendResponse({ ok: true, data: await call('/api/cancel', { method: 'POST', body: { key: message.key } }) });
           break;
-        case 'health':
-          sendResponse({ ok: true, data: await call('/health') });
+        case 'health': {
+          const health = await call('/health');
+          // 统一成 popup 直接能用的字段（/health 里模型状态在 model_info.loaded）
+          sendResponse({
+            ok: true,
+            data: {
+              running: true,
+              model_loaded: Boolean((health.model_info || {}).loaded),
+              model: health.model,
+              language: health.language,
+              idle_seconds: health.idle_seconds,
+              running_jobs: health.running_jobs || 0,
+              queue: health.queue || 0,
+              cache_dir: health.cache_dir,
+            },
+          });
           break;
+        }
         case 'toggle':
           sendResponse({ ok: true, data: { enabled: await toggleMaster() } });
           break;

@@ -217,8 +217,9 @@ static class Program
                     FileName = launcher,
                     Arguments = "\"" + server + "\" --log-file \"" + Path.Combine(BaseDir, "server-run.log") + "\"",
                     WorkingDirectory = Path.GetDirectoryName(server),
-                    UseShellExecute = false,
-                    CreateNoWindow = true,
+                    // 用 ShellExecute 启动：子进程不会继承 native messaging 的 stdio 管道，
+                    // 否则浏览器/测试工具会一直等不到 EOF。
+                    UseShellExecute = true,
                     WindowStyle = ProcessWindowStyle.Hidden,
                 };
                 try
