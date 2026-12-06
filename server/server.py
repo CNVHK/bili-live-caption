@@ -812,19 +812,33 @@ class Handler(BaseHTTPRequestHandler):
         return self._json({"ok": False, "error": "not found"}, 404)
 
 
+def setup_log_file(path: str) -> None:
+    """native host 用 pythonw 启动时没有控制台，把日志写到文件里。"""
+    try:
+        stream = open(path, "a", encoding="utf-8", buffering=1)
+    except OSError:
+        return
+    sys.stdout = stream
+    sys.stderr = stream
+
+
 def main() -> int:
     global CONFIG
-    try:                              # 重定向到文件时也能实时看到日志
-        sys.stdout.reconfigure(line_buffering=True)
-        sys.stderr.reconfigure(line_buffering=True)
-    except Exception:
-        pass
     parser = argparse.ArgumentParser(description="B站本地实时字幕后端")
     parser.add_argument("--port", type=int, default=None)
     parser.add_argument("--host", default=None)
     parser.add_argument("--model", default=None)
     parser.add_argument("--device", default=None, choices=["cuda", "cpu"])
+    parser.add_argument("--log-file", default=None, help="把 stdout/stderr 写到这个文件（pythonw 启动时用）")
     args = parser.parse_args()
+
+    if args.log_file:
+        setup_log_file(args.log_file)
+    try:                              # 重定向到文件时也能实时看到日志
+        sys.stdout.reconfigure(line_buffering=True)
+        sys.stderr.reconfigure(line_buffering=True)
+    except Exception:
+        pass
 
     CONFIG = load_config()
     Path(CONFIG["cache_dir"]).mkdir(parents=True, exist_ok=True)
@@ -848,7 +862,11 @@ def main() -> int:
     if CONFIG.get("preheat"):
         threading.Thread(target=lambda: (get_model(), print("[model] 预热完成")), daemon=True).start()
 
-    httpd = ThreadingHTTPServer((CONFIG["host"], CONFIG["port"]), Handler)
+    try:
+        httpd = ThreadingHTTPServer((CONFIG["host"], CONFIG["port"]), Handler)
+    except OSError as exc:
+        print(f"[warn] 端口 {CONFIG['port']} 已被占用（大概率已有服务在跑），本进程退出：{exc}")
+        return 0
     print(f"B站本地字幕后端已启动: http://{CONFIG['host']}:{CONFIG['port']}")
     print(f"模型: {CONFIG['model']}  device={CONFIG['device']}/{CONFIG['compute_type']}"
           f"（{'启动即加载' if CONFIG.get('preheat') else '首次转写时才加载，不占显存'}）")

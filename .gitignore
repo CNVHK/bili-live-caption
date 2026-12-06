@@ -2,13 +2,13 @@
 server/cache/
 server/settings.json
 server/config.json
-server-run.log
+*.log
 
 # native host 安装时生成（含本机绝对路径 / 密钥）
-native-host/host.log
 native-host/python-path.txt
 native-host/com.bili.livecaption.json
 native-host/keys/
+native-host/host.exe
 
 # python
 __pycache__/

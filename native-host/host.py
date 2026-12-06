@@ -42,6 +42,20 @@ def python_exe() -> str:
     return sys.executable
 
 
+def launcher_exe(python: str) -> str:
+    """优先 pythonw.exe：没有控制台，不会弹黑窗。"""
+    try:
+        path = Path(python)
+        if path.name.lower() == "pythonw.exe":
+            return str(path)
+        windowless = path.with_name("pythonw.exe")
+        if windowless.exists():
+            return str(windowless)
+    except OSError:
+        pass
+    return python
+
+
 def http_get(path: str, timeout: float = 2.0) -> dict:
     with urllib.request.urlopen(f"http://127.0.0.1:{PORT}{path}", timeout=timeout) as response:
         return json.loads(response.read().decode("utf-8"))
@@ -85,18 +99,18 @@ def ensure() -> dict:
     if not SERVER.exists():
         return {"ok": False, "running": False, "error": f"找不到服务脚本：{SERVER}"}
 
-    interpreter = python_exe()
+    interpreter = launcher_exe(python_exe())
     LOG_FILE.parent.mkdir(parents=True, exist_ok=True)
     log = open(LOG_FILE, "a", encoding="utf-8")
     log.write(f"\n=== {time.strftime('%Y-%m-%d %H:%M:%S')} ensure via {interpreter}\n")
     log.flush()
     try:
         subprocess.Popen(
-            [interpreter, str(SERVER)],
+            [interpreter, str(SERVER), "--log-file", str(LOG_FILE)],
             cwd=str(SERVER.parent),
             stdin=subprocess.DEVNULL,
-            stdout=log,
-            stderr=log,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
             creationflags=DETACHED_PROCESS | CREATE_NO_WINDOW,
             close_fds=True,
         )

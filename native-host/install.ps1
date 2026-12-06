@@ -63,13 +63,33 @@ if ($hasWhisper -ne "yes") {
     Write-Host "       请用装了 faster-whisper 的环境，或用 start-server.bat 手动启动。"
 }
 
+# ------------------------------------------------- 编译无控制台的 host.exe ---
+$hostExe = Join-Path $nativeDir "host.exe"
+$csc = "C:\Windows\Microsoft.NET\Framework64\v4.0.30319\csc.exe"
+if (-not (Test-Path $csc)) { $csc = "C:\Windows\Microsoft.NET\Framework\v4.0.30319\csc.exe" }
+
+$hostPath = $hostBat
+if (Test-Path $csc) {
+    Write-Host "编译 native host（GUI 子系统，不会弹黑窗）..."
+    $compileOutput = & $csc /nologo /target:winexe /optimize "/out:$hostExe" (Join-Path $nativeDir "host.cs") 2>&1
+    if ($LASTEXITCODE -eq 0 -and (Test-Path $hostExe)) {
+        $hostPath = $hostExe
+        Write-Host "已生成: $hostExe" -ForegroundColor Green
+    } else {
+        Write-Host "[警告] 编译 host.exe 失败，退回 host.bat（可能会闪黑窗）" -ForegroundColor Yellow
+        Write-Host ($compileOutput | Out-String)
+    }
+} else {
+    Write-Host "[警告] 找不到 csc.exe，退回 host.bat（可能会闪黑窗）" -ForegroundColor Yellow
+}
+
 # ------------------------------------------------------------- 写 host 配置 ---
 [System.IO.File]::WriteAllText($pyFile, $python, [System.Text.UTF8Encoding]::new($false))
 
 $manifest = [ordered]@{
     name            = "com.bili.livecaption"
     description     = "B站本地实时字幕 · 本地服务管理"
-    path            = $hostBat
+    path            = $hostPath
     type            = "stdio"
     allowed_origins = @("chrome-extension://$ExtensionId/")
 }

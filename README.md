@@ -10,6 +10,8 @@
 
 - **本地转写，不上传音频**：只下音轨（m4a，不转码），faster-whisper 在本机 GPU/CPU 上跑。
 - **不用手动开服务**：扩展在需要时通过 Native Messaging 自动拉起后端，空闲一段时间自动退出。
+- **全程无黑窗**：native host 是一个 GUI 子系统的 `host.exe`（安装时用系统自带 csc 编译），服务用 `pythonw.exe` 启动，不会闪 cmd 窗口。
+- **不会重复拉起**：native host 用命名互斥锁串行化，后台还有在途请求去重，服务端再用端口占用兜底，多开标签页也只会有一个服务实例。
 - **播放同步**：字幕贴着 `<video>` 元素定位（不依赖 B 站播放器 class），全屏、稍后再看、合集页都能用。
 - **边转边看**：转写过程中就能显示已经转好的段落。
 - **缓存管理**：菜单里分页列出本地缓存，可单条删除、可清空，可按天数自动过期（默认 7 天）。
@@ -70,7 +72,9 @@
 native-host\install.bat
 ```
 
-它会：找到你装了 faster-whisper 的 python（可用 `-PythonPath` 指定）→ 写 `native-host\python-path.txt` → 生成 `native-host\com.bili.livecaption.json` → 在 `HKCU` 下给 Chrome / Edge / Chromium 注册 host。
+它会：找到你装了 faster-whisper 的 python（可用 `-PythonPath` 指定）→ 写 `native-host\python-path.txt` → **用 csc 编译出无控制台的 `host.exe`** → 生成 `native-host\com.bili.livecaption.json` → 在 `HKCU` 下给 Chrome / Edge / Chromium 注册 host。
+
+> 如果系统里没有 `csc.exe`（极少数精简版 Windows），会退回 `host.bat`，那时启动服务可能会闪一下 cmd 窗口。
 
 **为什么需要它**：浏览器扩展没有权限直接启动本地进程，Native Messaging 是唯一正规通道。装好之后，扩展点开关时会自动启动后端，空闲自动退出。
 
@@ -184,6 +188,8 @@ python tools\download-model.py --repo Systran/faster-whisper-medium --dest E:\So
 
 | 现象 | 处理 |
 |---|---|
+| 启动服务时闪 cmd 黑窗 | 正常版本不会：install 会编译 `host.exe`（GUI 子系统）+ 用 `pythonw.exe` 起服务。若仍闪窗，看 install 输出是否「编译 host.exe 失败」，多半是没有 `csc.exe`，退回 `host.bat` 了 |
+| 同时冒出好几个服务进程 | 已做三层保护：native host 命名互斥锁、后台 ensure 在途去重（15 秒 TTL）、服务端端口占用直接退出。若仍看到多个 `pythonw`，注意那是 **venv 的 redirector + 真实解释器** 两个进程，属于一个服务实例 |
 | 菜单里显示「服务：已停止」 | 点「启动服务」；若提示找不到 native host，说明没跑 `native-host\install.bat` |
 | 点开关后页面没动静 | 页面是在装/重载扩展之前打开的：点一次开关会自动补注入；不行再 F5 |
 | 提示「本地服务启动失败」 | 看 `native-host/host.log` 和服务窗口日志；多半是 python 路径或 faster-whisper 没装好 |
@@ -216,9 +222,11 @@ python tools\download-model.py --repo Systran/faster-whisper-medium --dest E:\So
 │  ├─ config.example.json    配置样例
 │  └─ cache/                 缓存（git 忽略）
 ├─ native-host/
-│  ├─ host.py                按需拉起/停止服务
-│  ├─ host.bat               native messaging 入口（纯 ASCII）
-│  ├─ install.ps1/.bat       一次性注册
+│  ├─ host.cs                无控制台 host 源码（install 时编译成 host.exe）
+│  ├─ host.exe               编译产物（git 忽略）
+│  ├─ host.py                备用实现（host.exe 编译失败时才用到）
+│  ├─ host.bat               备用入口（纯 ASCII）
+│  ├─ install.ps1/.bat       一次性注册 + 编译
 ├─ tools/
 │  ├─ download-model.py      下载 faster-whisper 模型
 │  └─ cdp-popup.mjs          开发用：CDP 打开 popup 抓文本/截图

@@ -51,26 +51,55 @@ function sendNative(payload) {
   });
 }
 
-async function ensureService() {
-  try {
-    const health = await call('/health', { timeout: 1200 });
-    return {
-      ok: true,
-      running: true,
-      source: 'http',
-      model_loaded: Boolean((health.model_info || {}).loaded),
-    };
-  } catch (error) {
-    // 服务没跑，交给 native host 拉起
-  }
-  const native = await sendNative({ cmd: 'ensure' });
-  if (native && native.ok && native.running) return { ...native, source: 'native' };
+let ensureInFlight = null;
+let ensureDoneAt = 0;
 
-  let hint = native && native.error ? native.error : '未知错误';
-  if (/not found|找不到|Access is denied/i.test(hint)) {
-    hint = '没找到 native host，需要先运行一次 native-host\\install.bat';
+async function ensureService() {
+  // 多个标签页/菜单同时 ensure 时只发一次，避免并发拉起好几个服务进程
+  if (ensureInFlight) return ensureInFlight;
+  if (Date.now() - ensureDoneAt < 15000) {
+    try {
+      const health = await call('/health', { timeout: 1200 });
+      return {
+        ok: true,
+        running: true,
+        source: 'http',
+        model_loaded: Boolean((health.model_info || {}).loaded),
+      };
+    } catch (error) {
+      // 服务已经退出，继续走下面重新拉起
+    }
   }
-  return { ok: false, running: false, error: hint };
+
+  ensureInFlight = (async () => {
+    try {
+      try {
+        const health = await call('/health', { timeout: 1200 });
+        return {
+          ok: true,
+          running: true,
+          source: 'http',
+          model_loaded: Boolean((health.model_info || {}).loaded),
+        };
+      } catch (error) {
+        // 服务没跑，交给 native host 拉起
+      }
+
+      const native = await sendNative({ cmd: 'ensure' });
+      if (native && native.ok && native.running) return { ...native, source: 'native' };
+
+      let hint = native && native.error ? native.error : '未知错误';
+      if (/not found|找不到|Access is denied/i.test(hint)) {
+        hint = '没找到 native host，需要先运行一次 native-host\\install.bat';
+      }
+      return { ok: false, running: false, error: hint };
+    } finally {
+      ensureDoneAt = Date.now();
+      ensureInFlight = null;
+    }
+  })();
+
+  return ensureInFlight;
 }
 
 async function stopService() {
