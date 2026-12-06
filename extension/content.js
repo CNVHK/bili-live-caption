@@ -32,6 +32,8 @@
 
   const state = {
     active: false,           // 总开关
+    started: false,          // 当前视频是否已被用户点击加入队列
+    info: null,              // 当前视频 {bvid, p}
     bvid: null,
     p: 0,
     key: null,
@@ -46,6 +48,7 @@
     wrap: null,
     pill: null,
     caption: null,
+    startBtn: null,
     lastText: '',
     lastFontSize: 0,
     counters: { offline: 0, frame: 0 },
@@ -105,16 +108,29 @@
       const wrap = document.createElement('div');
       wrap.className = 'llc-wrap';
 
+      // 视频页右上角的入口按钮：点它才把这个视频加入转写队列
+      const startBtn = document.createElement('button');
+      startBtn.type = 'button';
+      startBtn.className = 'llc-start';
+      startBtn.textContent = '▶ 本地字幕';
+      startBtn.title = '点击为这个视频生成字幕（加入本地转写队列）';
+      startBtn.addEventListener('click', (event) => {
+        event.preventDefault();
+        event.stopPropagation();
+        startThisVideo();
+      });
+
       const pill = document.createElement('div');
       pill.className = 'llc-pill';
 
       const caption = document.createElement('div');
       caption.className = 'llc-caption';
 
-      wrap.append(pill, caption);
+      wrap.append(startBtn, pill, caption);
       state.wrap = wrap;
       state.pill = pill;
       state.caption = caption;
+      state.startBtn = startBtn;
     }
     if (!document.contains(state.wrap)) document.body.appendChild(state.wrap);
     applyStyle();
@@ -245,8 +261,8 @@
     if (job.status === 'queued') {
       showPill('本地字幕：排队中…', 'info');
     } else if (job.status === 'running') {
-      const percent = Math.round((job.progress || 0) * 100);
-      showPill(`本地字幕：${job.message || '处理中'} ${percent}%`, 'info');
+      // 服务端 message 里已经带百分比/段数，别重复拼
+      showPill(`本地字幕：${job.message || '处理中'}`, 'info');
     } else if (job.status === 'done') {
       fetchSubs(true);
       showPill('本地字幕已就绪', 'ok', 5000);
@@ -255,9 +271,11 @@
       clearTimers();
       hideCaption();
       showPill('本地字幕：已取消', 'info', 2500);
+      showStartButton();                  // 想再来一次，重新点按钮
     } else if (job.status === 'error') {
       showPill(`本地转写失败：${job.error || '未知原因'}`, 'error');
       clearTimers();
+      showStartButton();
     }
   }
 
@@ -322,6 +340,7 @@
 
   async function prepare(isRetry = false) {
     if (!state.active) return;
+    if (!state.started) return;          // 用户没点这个视频的入口，就不入队
     const info = pageInfo();
     if (!info) {
       if (ensureUI()) {
@@ -376,8 +395,51 @@
     }
   }
 
+  // ------------------------------------------------- 每个视频的入口按钮 ---
+  function sessionTag(info) {
+    return `llcStarted:${info.bvid}_p${info.p}`;
+  }
+
+  function isMarkedStarted(info) {
+    try {
+      return sessionStorage.getItem(sessionTag(info)) === '1';
+    } catch (error) {
+      return false;
+    }
+  }
+
+  function markStarted(info) {
+    try {
+      sessionStorage.setItem(sessionTag(info), '1');
+    } catch (error) {
+      // 隐私模式写不了 sessionStorage 就算了
+    }
+  }
+
+  /** 显示"点我生成字幕"按钮（不再自动入队） */
+  function showStartButton() {
+    if (!ensureUI()) return;
+    state.started = false;
+    if (state.startBtn) state.startBtn.hidden = false;
+    if (state.pill) state.pill.classList.remove('llc-show');
+  }
+
+  /** 用户点了这个视频的按钮：记住本会话已开启，然后入队 */
+  function startThisVideo() {
+    if (!state.active) return;
+    const info = state.info || pageInfo();
+    if (!info) return;
+    state.info = info;
+    state.started = true;
+    markStarted(info);
+    if (state.startBtn) state.startBtn.hidden = true;
+    prepare();
+  }
+
   function resetFor(info) {
     clearTimers();
+    state.info = info;
+    state.started = false;
     state.bvid = info.bvid;
     state.p = info.p;
     state.key = null;
@@ -391,8 +453,11 @@
     state.wrap = null;
     state.pill = null;
     state.caption = null;
+    state.startBtn = null;
     state.lastFontSize = 0;
-    prepare();
+    // 本次会话里点过这个视频 → 直接恢复；否则只显示入口按钮，不入队
+    if (isMarkedStarted(info)) startThisVideo();
+    else showStartButton();
   }
 
   function stopAll({ cancel = true } = {}) {
@@ -416,6 +481,9 @@
     state.wrap = null;
     state.pill = null;
     state.caption = null;
+    state.startBtn = null;
+    state.started = false;
+    state.info = null;
     state.lastFontSize = 0;
     log('总开关关闭，已停止并清理');
   }

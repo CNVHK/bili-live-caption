@@ -21,6 +21,41 @@
   display: block;
 }
 
+/* 右上角入口按钮：点它才把这个视频加入转写队列 */
+.llc-start {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 5px 11px;
+  border: 0;
+  border-radius: 999px;
+  background: rgba(251, 114, 153, 0.92);
+  color: #fff;
+  font-size: 12px;
+  line-height: 1.4;
+  font-family: inherit;
+  cursor: pointer;
+  pointer-events: auto;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.28);
+  transition: background 0.15s ease, transform 0.15s ease;
+}
+
+.llc-start:hover {
+  background: #fb7299;
+  transform: translateY(-1px);
+}
+
+.llc-start:active {
+  transform: translateY(0);
+}
+
+.llc-start[hidden] {
+  display: none;
+}
+
 .llc-pill {
   position: absolute;
   top: 8px;

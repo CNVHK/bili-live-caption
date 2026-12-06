@@ -209,7 +209,7 @@ $('toggleBtn').addEventListener('click', async () => {
   }
   state.enabled = response.data.enabled === true;
   renderToggle();
-  setHint(state.enabled ? '已开启：当前页会自动开始' : '已关闭：不再发任何请求');
+  setHint(state.enabled ? '已开启：视频页右上角点「本地字幕」才开始转写' : '已关闭：不再发任何请求');
   if (state.enabled) await ensureService();
   await loadCache(state.page);
 });
