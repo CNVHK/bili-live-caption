@@ -1,0 +1,80 @@
+/* B站本地实时字幕 —— 覆盖字幕与状态提示的样式
+   字幕层按 <video> 的屏幕位置摆放（内联 left/top/width/height），所以不依赖播放器 class。 */
+
+.llc-wrap {
+  position: fixed;
+  display: none;          /* layout() 里按视频可见性切换 */
+  pointer-events: none;
+  overflow: hidden;
+  z-index: 2147483000;
+  font-family: -apple-system, "PingFang SC", "Microsoft YaHei", "Segoe UI", sans-serif;
+}
+
+/* 全屏：挂进全屏元素里，铺满视口 */
+.llc-wrap.llc-fullscreen {
+  position: fixed;
+  inset: 0;
+  width: auto !important;
+  height: auto !important;
+  left: 0 !important;
+  top: 0 !important;
+  display: block;
+}
+
+.llc-pill {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  max-width: 70%;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.62);
+  color: #fff;
+  font-size: 12px;
+  line-height: 1.6;
+  letter-spacing: 0.2px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  opacity: 0;
+  transition: opacity 0.25s ease;
+}
+
+.llc-pill.llc-show {
+  opacity: 1;
+}
+
+.llc-pill.llc-ok {
+  background: rgba(28, 122, 64, 0.82);
+}
+
+.llc-pill.llc-error {
+  background: rgba(186, 45, 45, 0.88);
+}
+
+.llc-caption {
+  position: absolute;
+  left: 50%;
+  bottom: var(--llc-bottom, max(9%, 42px));
+  transform: translateX(-50%);
+  max-width: 90%;
+  padding: 2px 12px;
+  border-radius: 6px;
+  background: var(--llc-bg, rgba(0, 0, 0, 0.45));
+  color: #fff;
+  font-size: calc(var(--llc-font, 22px) * var(--llc-scale, 1));
+  line-height: 1.45;
+  text-align: center;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.9), 0 0 6px rgba(0, 0, 0, 0.6);
+  white-space: pre-wrap;
+  word-break: break-word;
+  display: none;
+}
+
+.llc-caption.llc-show {
+  display: block;
+}
+
+.llc-wrap.llc-fullscreen .llc-caption {
+  bottom: 9vh;
+}

@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <title>B站本地实时字幕</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <header class="head">
+    <div class="brand">
+      <img src="icons/icon32.png" alt="">
+      <div class="brandText">
+        <strong>B站本地实时字幕</strong>
+        <span id="serviceState" class="sub">服务：检测中…</span>
+      </div>
+    </div>
+    <button id="toggleBtn" class="toggle off">关闭</button>
+  </header>
+
+  <section class="card">
+    <div class="cardHead"><span>字幕设置</span></div>
+    <label class="row">
+      <span class="label">字号</span>
+      <input id="fontScale" type="range" min="0.8" max="1.6" step="0.05">
+      <em id="fontScaleVal">100%</em>
+    </label>
+    <label class="row">
+      <span class="label">位置</span>
+      <input id="bottom" type="range" min="5" max="25" step="1">
+      <em id="bottomVal">9%</em>
+    </label>
+    <div class="row">
+      <span class="label">背景</span>
+      <div class="seg" id="bgSeg">
+        <button type="button" data-bg="none">无</button>
+        <button type="button" data-bg="semi">半透明</button>
+        <button type="button" data-bg="dark">深色</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="cardHead">
+      <span>本地缓存</span>
+      <span id="cacheMeta" class="muted">—</span>
+    </div>
+    <div class="row small">
+      <span class="label">保留</span>
+      <input id="retention" type="number" min="0" max="365" step="1">
+      <span class="unit">天</span>
+      <button id="saveRetention" class="mini">保存</button>
+      <button id="clearBtn" class="mini danger">清空</button>
+    </div>
+    <ul id="cacheList" class="list"></ul>
+    <div class="pager">
+      <button id="prevPage" class="mini">‹</button>
+      <span id="pageInfo">1/1</span>
+      <button id="nextPage" class="mini">›</button>
+    </div>
+  </section>
+
+  <footer class="foot">
+    <button id="startBtn" class="mini">启动服务</button>
+    <button id="stopBtn" class="mini">停止服务</button>
+    <span id="hint" class="muted"></span>
+  </footer>
+
+  <script src="popup.js"></script>
+</body>
+</html>

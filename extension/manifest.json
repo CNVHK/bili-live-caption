@@ -1,0 +1,51 @@
+{
+  "manifest_version": 3,
+  "name": "B站本地实时字幕（Whisper）",
+  "version": "1.2.0",
+  "description": "给没有字幕的 B 站视频生成实时字幕：点图标开启后本地 faster-whisper 转写整段音频并缓存，播放时同步显示；服务按需自动启动、空闲自动退出。",
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAuiX6QUQDI05cERlbkSVSOVxu6K1bx8d2JvQ2mAel5NS992E3ihKbgvd0imz81lSOQKiSz5GnDrXHdWXJzpWKrdiissXgP09kY9lWCxofTgnACI/5p8wYkxHxINE8kiz8e1slm9rCY09WSpZbJPt+eJHNVCDTvoat839kWp+uOX1qxkyuIYlAyT67F77KFTl+zAjbq+2wi9jkSsd/9BLd+Fd4+C7jrqBfYl8R4qxguNGCXC+ofpwDbJbUldHZsoMotvi5Yk8Y9XGrzcXPlEh+NLLj32ESEDm+JruBEOHguxtm1l7zZ1OIoX1AZuXLAGMo8oqfq/yudUHzF64Wo1QYYQIDAQAB",
+  "permissions": ["storage", "scripting", "nativeMessaging"],
+  "host_permissions": [
+    "http://127.0.0.1:8765/*",
+    "https://www.bilibili.com/*"
+  ],
+  "icons": {
+    "16": "icons/icon16.png",
+    "32": "icons/icon32.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  },
+  "background": {
+    "service_worker": "background.js"
+  },
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "B站本地实时字幕",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "32": "icons/icon32.png",
+      "48": "icons/icon48.png",
+      "128": "icons/icon128.png"
+    }
+  },
+  "commands": {
+    "toggle-captions": {
+      "suggested_key": {
+        "default": "Alt+Shift+S"
+      },
+      "description": "开 / 关本地字幕"
+    }
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://www.bilibili.com/video/*",
+        "https://www.bilibili.com/list/*"
+      ],
+      "js": ["content.js"],
+      "css": ["caption.css"],
+      "run_at": "document_idle",
+      "all_frames": false
+    }
+  ]
+}

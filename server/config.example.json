@@ -1,0 +1,20 @@
+{
+  "host": "127.0.0.1",
+  "port": 8765,
+  "model": "E:\\Software\\models\\whisper-medium",
+  "device": "cuda",
+  "compute_type": "float16",
+  "language": "zh",
+  "beam_size": 5,
+  "vad_filter": false,
+  "condition_on_previous_text": false,
+  "initial_prompt": "以下是普通话的句子。",
+  "ytdlp": "yt-dlp",
+  "cookies_from_browser": "",
+  "cache_dir": "cache",
+  "keep_audio": false,
+  "download_timeout": 900,
+  "preheat": false,
+  "idle_unload_minutes": 10,
+  "exit_after_idle_minutes": 0
+}
