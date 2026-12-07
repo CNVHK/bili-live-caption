@@ -59,7 +59,24 @@
 | yt-dlp | 在 PATH 里即可 |
 | Edge / Chrome | 88+，支持 Manifest V3 |
 
-### 1. 加载扩展
+### 1. 一键准备（推荐）
+
+```bat
+setup.bat
+```
+
+它会依次：找（或创建）带 faster-whisper 的 Python → 缺模型就下载（默认 small，走 hf-mirror）→ 写 `server/config.json` → 编译并注册 native host。
+
+常用参数：
+
+```bat
+setup.bat -Model medium          :: 用更准的模型（约 1.5GB）
+setup.bat -PythonPath "C:\...\python.exe"
+setup.bat -SkipModel             :: 已有模型目录，只做环境与注册
+setup.bat -NoNativeHost          :: 只准备环境（之后手动开 start-server.bat）
+```
+
+### 2. 加载扩展
 
 1. `edge://extensions`（或 `chrome://extensions`）→ 打开 **开发人员模式**
 2. **加载解压缩的扩展** → 选仓库里的 `extension` 目录
@@ -67,7 +84,7 @@
 
 > 必须点按钮加载；现代 Chrome/Edge 不支持拖文件夹安装，Chrome 137+ 也禁用了命令行的 `--load-extension`。
 
-### 2. 装 Native Messaging Host（一次，装完就不用再开 bat）
+### 3. 装 Native Messaging Host（可选，一键准备已包含）
 
 ```
 native-host\install.bat
@@ -77,15 +94,31 @@ native-host\install.bat
 
 > 如果系统里没有 `csc.exe`（极少数精简版 Windows），会退回 `host.bat`，那时启动服务可能会闪一下 cmd 窗口。
 
-**为什么需要它**：浏览器扩展没有权限直接启动本地进程，Native Messaging 是唯一正规通道。装好之后，扩展点开关时会自动启动后端，空闲自动退出。
+**为什么需要它**：浏览器扩展没有权限直接启动本地进程，Native Messaging 是唯一正规通道。装好之后，扩展按需自动启动后端，空闲自动退出。不装也能用，只是每次要自己开 `start-server.bat`。
 
-### 3. 从旧版本升级
+### 4. 从旧版本升级
 
 早期版本没有固定扩展 ID、也不带 native host，升级时：
 
 1. `edge://extensions` 里**移除**旧的「B站本地实时字幕」
-2. 按上面第 1 步重新加载 `extension` 目录
-3. 跑一次 `native-host\install.bat`
+2. 重新加载 `extension` 目录
+3. 跑一次 `setup.bat`（或 `native-host\install.bat`）
+
+## 分发给别人
+
+三种方式，按对方的技术水平选：
+
+| 方式 | 适合谁 | 步骤 |
+|---|---|---|
+| **发 GitHub Release 包**（推荐） | 会用电脑就行 | 对方下载 `bili-live-caption-vX.zip` → 解压 → 双击 `setup.bat` → 按提示加载 `extension` |
+| **发仓库链接** | 有开发环境 | `git clone` 或下载 ZIP → `setup.bat` → 加载扩展 |
+| **整目录拷贝**（含模型） | 对方没网 / 网络差 | 把整个目录（含 `models\`、`venv\`）拷过去 → 跑一次 `native-host\install.bat`（路径变了要重注册） |
+
+对方需要知道的三件事：
+
+1. **不需要 B 站账号**（除非视频是会员/充电专属，那种要在 `server/config.json` 里设 `cookies_from_browser`）。
+2. **首次会等一会儿**：没缓存时按视频长度转写，373 秒的视频用 medium 约 40~50 秒。
+3. **模型可以自己换**：`setup.bat -Model medium` / `large-v3`，或改 `server/config.json` 的 `model`。
 
 ## 使用
 
@@ -213,6 +246,7 @@ python tools\download-model.py --repo Systran/faster-whisper-medium --dest E:\So
 
 ```
 .
+├─ setup.bat / setup.ps1     一键准备（Python 环境 / 模型 / 注册 native host）
 ├─ extension/                MV3 扩展（加载这一层）
 │  ├─ manifest.json          权限、popup、content script、固定公钥
 │  ├─ background.js          HTTP 代理、native 拉起服务、徽章、补注入

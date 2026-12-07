@@ -13,6 +13,10 @@ native-host/host.exe
 # python
 __pycache__/
 *.pyc
+venv/
+
+# 一键准备时下载到项目里的模型
+models/
 
 # 编辑器 / 系统
 .vscode/
