@@ -89,7 +89,7 @@ if (-not $python) {
 
     $python = Join-Path $venvDir "Scripts\python.exe"
     & $python -m pip install --upgrade pip
-    $packages = @("faster-whisper", "yt-dlp")
+    $packages = @("faster-whisper", "yt-dlp", "zhconv")
     if ($hasGpu) { $packages += @("nvidia-cublas-cu12", "nvidia-cudnn-cu12") }
     Write-Host ("安装依赖: " + ($packages -join ", "))
     & $python -m pip install @packages
@@ -110,7 +110,7 @@ $config = [ordered]@{
     beam_size = 5
     vad_filter = $false
     condition_on_previous_text = $false
-    initial_prompt = "以下是普通话的句子。"
+    initial_prompt = "以下是普通话的句子，请使用简体中文输出。"
     ytdlp = "yt-dlp"
     cookies_from_browser = ""
     cache_dir = "cache"
@@ -119,6 +119,7 @@ $config = [ordered]@{
     preheat = $false
     idle_unload_minutes = 10
     exit_after_idle_minutes = 5
+    simplified_chinese = $true
 }
 if (Test-Path $configPath) {
     try {

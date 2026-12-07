@@ -8,7 +8,7 @@
   "beam_size": 5,
   "vad_filter": false,
   "condition_on_previous_text": false,
-  "initial_prompt": "以下是普通话的句子。",
+  "initial_prompt": "以下是普通话的句子，请使用简体中文输出。",
   "ytdlp": "yt-dlp",
   "cookies_from_browser": "",
   "cache_dir": "cache",
@@ -16,5 +16,6 @@
   "download_timeout": 900,
   "preheat": false,
   "idle_unload_minutes": 10,
-  "exit_after_idle_minutes": 0
+  "exit_after_idle_minutes": 5,
+  "simplified_chinese": true
 }

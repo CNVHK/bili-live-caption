@@ -50,7 +50,7 @@ DEFAULT_CONFIG = {
     "beam_size": 5,
     "vad_filter": False,
     "condition_on_previous_text": False,
-    "initial_prompt": "以下是普通话的句子。",
+    "initial_prompt": "以下是普通话的句子，请使用简体中文输出。",
     "ytdlp": "yt-dlp",
     # 需要登录才能听的视频可填 "edge" / "chrome"，yt-dlp 会读浏览器 cookie
     "cookies_from_browser": "",
@@ -65,6 +65,8 @@ DEFAULT_CONFIG = {
     "exit_after_idle_minutes": 5,
     # 缓存保留天数：超过就自动清理（0 = 永久保留）
     "retention_days": 7,
+    # whisper 中文语料简繁混杂，输出常夹繁体；默认统一转简体
+    "simplified_chinese": True,
 }
 
 CACHE_DIR = BASE_DIR / "cache"
@@ -287,7 +289,10 @@ def job_from_cache(key: str, cached: dict) -> Job:
     job.status = "done"
     job.progress = 1.0
     job.message = "已缓存"
-    job.segments = cached.get("segments", [])
+    job.segments = [
+        {"from": segment.get("from", 0), "to": segment.get("to", 0), "text": to_simplified(segment.get("text", ""))}
+        for segment in (cached.get("segments") or [])
+    ]
     job.duration = cached.get("duration")
     job.language = cached.get("language")
     return job
@@ -447,14 +452,45 @@ def download_audio(job: Job, workdir: Path) -> Path:
 CJK_PUNCT = "，。？！；：、…—"
 CJK_RANGE = r"\u4e00-\u9fff\u3000-\u303f\uff00-\uffef"
 
+_SIMPLIFIER = None
+_SIMPLIFIER_READY = False
+
+
+def _get_simplifier():
+    global _SIMPLIFIER, _SIMPLIFIER_READY
+    if _SIMPLIFIER_READY:
+        return _SIMPLIFIER
+    _SIMPLIFIER_READY = True
+    try:
+        import zhconv  # 纯 python，很轻
+        _SIMPLIFIER = zhconv
+        print("[i18n] 已启用简繁转换（zhconv）")
+    except Exception:
+        print("[warn] 没装 zhconv，繁体不会自动转简体：pip install zhconv")
+        _SIMPLIFIER = None
+    return _SIMPLIFIER
+
+
+def to_simplified(text: str) -> str:
+    """whisper 的中文输出可能夹繁体，统一成简体。"""
+    if not text or not CONFIG.get("simplified_chinese", True):
+        return text
+    converter = _get_simplifier()
+    if converter is None:
+        return text
+    try:
+        return converter.convert(text, "zh-cn")
+    except Exception:
+        return text
+
 
 def normalize_text(text: str) -> str:
-    """统一半角标点、去掉汉字之间的空格。"""
+    """统一半角标点、去掉汉字之间的空格、繁体转简体。"""
     text = re.sub(r"\s+", " ", text or "").strip()
     for ascii_char, cjk_char in ((",", "，"), ("?", "？"), ("!", "！"), (":", "："), (";", "；")):
         text = text.replace(ascii_char, cjk_char)
     text = re.sub(rf"(?<=[{CJK_RANGE}])\s+(?=[{CJK_RANGE}])", "", text)
-    return text.strip()
+    return to_simplified(text.strip())
 
 
 def split_text(text: str, max_chars: int) -> list[str]:

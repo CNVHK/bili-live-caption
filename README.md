@@ -185,6 +185,7 @@ native-host\install.bat
 | `beam_size` | 5 | 3 更快、5 更准 |
 | `vad_filter` | false | 开 VAD 可跳过长静音，但个别视频会被滤成空字幕 |
 | `initial_prompt` | `以下是普通话的句子。` | 提示中文输出与标点 |
+| `simplified_chinese` | true | whisper 中文输出常夹繁体，默认用 `zhconv` 统一转简体（需要 `pip install zhconv`，setup 会装） |
 | `cookies_from_browser` | 空 | 会员/充电/地区限制视频填 `edge` 或 `chrome` |
 | `keep_audio` | false | true 则把音频留到 `cache/<key>/` |
 | `preheat` | false | 启动就加载模型（立刻占约 2 GB 显存）；默认首次转写才加载 |
